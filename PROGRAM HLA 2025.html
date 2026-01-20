@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Borang, Jadual & Graf Program Kerjasama (Tema Putih Corak Glob)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root{
+      --bg:#ffffff; --text:#0f172a; --muted:#475569; --border:#e2e8f0; --card:#ffffff;
+      --filled:#0ea5e9; --filled2:#22c55e; --danger:#ef4444;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;color:var(--text);background:var(--bg);}
+
+    /* --- Corak glob lat/long (SVG inline sebagai background) --- */
+    body::before{
+      content:""; position:fixed; inset:0; z-index:-1; opacity:.25; pointer-events:none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='800' viewBox='0 0 1200 800'%3E%3Cg fill='none' stroke='%23dbeafe' stroke-width='1'%3E%3Ccircle cx='600' cy='400' r='360'/%3E%3Ccircle cx='600' cy='400' r='280'/%3E%3Ccircle cx='600' cy='400' r='200'/%3E%3Ccircle cx='600' cy='400' r='120'/%3E%3Cpath d='M120 400H1080M600 40V760M220 120c220 180 540 180 760 0M220 680c220-180 540-180 760 0M120 260c300 120 660 120 960 0M120 540c300-120 660-120 960 0'/%3E%3C/g%3E%3C/svg%3E");
+      background-size:cover; background-position:center;
+    }
+
+    .container{max-width:1280px;margin:40px auto;padding:0 20px}
+    .title{font-weight:800;font-size:clamp(22px,3vw,34px);letter-spacing:.3px;margin:0 0 6px}
+    .subtitle{color:var(--muted);margin:0 0 24px}
+
+    .card{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:0 6px 20px rgba(15,23,42,.06);}
+    .card header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+    .card header h2{margin:0;font-size:18px}
+
+    form{padding:16px 18px}
+    label{font-weight:600;font-size:13px;color:#0b2a45;margin-bottom:6px;display:block}
+    input,select,textarea{width:100%;padding:10px 12px;border-radius:10px;background:#fff;border:1px solid var(--border);color:var(--text);outline:none;font-size:14px}
+    input:focus,select:focus,textarea:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(59,130,246,.15)}
+    textarea{min-height:68px;resize:vertical}
+    .row{display:grid;grid-template-columns:repeat(12,1fr);gap:12px;margin-bottom:12px}
+    .col-6{grid-column:span 6}.col-4{grid-column:span 4}.col-3{grid-column:span 3}.col-8{grid-column:span 8}.col-12{grid-column:span 12}
+
+    .actions{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
+    .btn{appearance:none;border:none;border-radius:12px;padding:10px 14px;font-weight:700;letter-spacing:.2px;color:white;cursor:pointer}
+    .btn-primary{background:linear-gradient(135deg,var(--filled),#3b82f6)}
+    .btn-secondary{background:linear-gradient(135deg,var(--filled2),#16a34a)}
+    .btn-ghost{background:transparent;border:1px solid var(--border);color:#0f172a}
+    .btn-danger{background:linear-gradient(135deg,#f87171,var(--danger))}
+
+    .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+    .toolbar input[type="search"]{max-width:320px}
+
+    table{width:100%;border-collapse:separate;border-spacing:0 8px}
+    thead th{font-size:12px;text-transform:uppercase;color:#0b2a45;letter-spacing:.5px;padding:10px 8px;text-align:left;background:#f8fafc;border-top-left-radius:10px;border-top-right-radius:10px;border-bottom:1px solid var(--border)}
+    tbody tr{background:#ffffff;border:1px solid var(--border)}
+    tbody td{padding:12px 10px;vertical-align:top;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+    tbody tr:first-child td{border-top-left-radius:12px;border-top-right-radius:12px}
+    tbody tr:last-child td{border-bottom-left-radius:12px;border-bottom-right-radius:12px}
+
+    .badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}
+    .badge.in{background:#e8fce9;color:#065f46}
+    .badge.out{background:#e6f6ff;color:#0c4a6e}
+    .badge.int{background:#f3e8ff;color:#581c87}
+    .nowrap{white-space:nowrap}
+    .muted{color:var(--muted);font-size:12px}
+
+    .charts{display:grid;grid-template-columns:repeat(12,1fr);gap:14px;padding:14px}
+    .chart-card{grid-column:span 12;background:#ffffff;border:1px solid var(--border);border-radius:16px;padding:12px}
+    @media (min-width: 980px){.chart-card{grid-column:span 6}}
+    @media (max-width:900px){.col-6,.col-4,.col-3,.col-8{grid-column:span 12}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 class="title">Program Kerjasama HLA IPGKTB</h1>
+    <p class="subtitle">Tema putih dengan corak glob. Isikan borang di bawah. Data disimpan dalam <em>LocalStorage</em> pelayar anda dan boleh dieksport/import CSV.</p>
+
+    <!-- BORANG -->
+    <section class="card">
+      <header>
+        <h2>Borang Program</h2>
+        <div class="muted" id="formMode">Mod: Tambah</div>
+      </header>
+      <form id="programForm">
+        <div class="row">
+          <div class="col-6">
+            <label for="jabatan">Nama Jabatan</label>
+            <input id="jabatan" name="jabatan" list="senaraiJabatan" placeholder="cth: Jabatan Sains Sosial" required />
+            <datalist id="senaraiJabatan">
+              <option>Jabatan STEM</option>
+              <option>Jabatan Ilmu Pendidikan</option>
+              <option>Jabatan Pengajian Tamil</option>
+              <option>Jabatan Pengajian Cina</option>
+              <option>Jabatan Sains Sosial</option>
+              <option>Jabatan Seni Visual & Muzik</option>
+              <option>Unit Psikologi & Kaunseling</option>
+              <option>Unit PAKK (JSS)</option>
+            </datalist>
+          </div>
+          <div class="col-3">
+            <label for="kategori">Kategori Program</label>
+            <select id="kategori" name="kategori" required>
+              <option value="">— Pilih —</option>
+              <option>Dalam Negara</option>
+              <option>Luar Negara</option>
+              <option>Antarabangsa</option>
+            </select>
+          </div>
+          <div class="col-3">
+            <label for="tarikh">Tarikh</label>
+            <input id="tarikh" name="tarikh" type="text" placeholder="cth: 14–19 Julai 2025 / 2025-07-14" required />
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-6">
+            <label for="namaProgram">Nama Program</label>
+            <input id="namaProgram" name="namaProgram" placeholder="cth: Bengkel Penulisan eBook" required />
+          </div>
+          <div class="col-6">
+            <label for="kpm">KPM / Luar KPM</label>
+            <select id="kpm" name="kpm" required>
+              <option value="">— Pilih —</option>
+              <option>KPM</option>
+              <option>Luar KPM</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-8">
+            <label for="peserta">Peserta</label>
+            <textarea id="peserta" name="peserta" placeholder="cth: 20 siswa pendidik & 2 pensyarah" required></textarea>
+          </div>
+          <div class="col-4">
+            <label for="implikasi">Implikasi Kewangan</label>
+            <select id="implikasi" name="implikasi" required>
+              <option value="">— Pilih —</option>
+              <option>Tiada</option>
+              <option>Tidak</option>
+              <option>Ya</option>
+            </select>
+            <div id="kewanganDetail" style="display:none;margin-top:8px">
+              <label for="peruntukan">Jenis Peruntukan / Sumber</label>
+              <input id="peruntukan" placeholder="cth: OS42000 / Tajaan GCC" />
+              <label for="kos" style="margin-top:8px">Kos (RM)</label>
+              <input id="kos" type="number" min="0" step="0.01" placeholder="cth: 500" />
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-12">
+            <label for="bidang">Bidang Kerjasama</label>
+            <input id="bidang" name="bidang" placeholder="cth: Pendidikan Digital STEM / UPSI / SEAMEO RECSAM" />
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn btn-primary">Simpan ke Jadual</button>
+          <button type="button" id="resetBtn" class="btn btn-ghost">Reset</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- JADUAL -->
+    <section class="card" style="margin-top:18px">
+      <header>
+        <h2>Jadual Program</h2>
+        <div class="toolbar">
+          <input type="search" id="cari" placeholder="Cari jabatan / program / bidang…" />
+          <button class="btn btn-secondary" id="exportCsv">Export CSV</button>
+          <label class="btn btn-ghost" style="cursor:pointer">
+            Import CSV
+            <input type="file" id="importCsv" accept=".csv" style="display:none" />
+          </label>
+          <button class="btn btn-danger" id="clearAll">Kosongkan Semua</button>
+        </div>
+      </header>
+      <div style="padding:10px 16px 18px 16px;overflow:auto">
+        <table id="jadual">
+          <thead>
+            <tr>
+              <th>Nama Jabatan</th>
+              <th>Kategori</th>
+              <th>KPM/Luar KPM</th>
+              <th>Nama Program</th>
+              <th>Tarikh</th>
+              <th>Peserta</th>
+              <th>Implikasi Kewangan</th>
+              <th>Bidang Kerjasama</th>
+              <th class="nowrap">Tindakan</th>
+            </tr>
+          </thead>
+          <tbody><!-- data --></tbody>
+        </table>
+        <p class="muted" style="margin-top:8px">Tip: Klik "Edit" untuk memuatkan data ke borang. Semua rekod disimpan automatik di pelayar anda.</p>
+      </div>
+    </section>
+
+    <!-- GRAF -->
+    <section class="card" style="margin-top:18px">
+      <header>
+        <h2>Visual Grafik</h2>
+        <div class="toolbar">
+          <button class="btn btn-secondary" id="refreshCharts">Segar Semula Graf</button>
+        </div>
+      </header>
+      <div class="charts">
+        <div class="chart-card">
+          <h3 style="margin:8px 8px 4px">Graf Bar: Hubungan Luar Mengikut Jabatan (Luar KPM)</h3>
+          <canvas id="barJabatan"></canvas>
+          <p class="muted" style="margin:6px 8px 0">Mengira bilangan rekod berstatus <strong>Luar KPM</strong> per jabatan.</p>
+        </div>
+        <div class="chart-card">
+          <h3 style="margin:8px 8px 4px">Carta Pai: Agihan Kategori Program</h3>
+          <canvas id="pieKategori"></canvas>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ====== Elemen & Storage ======
+    const STORAGE_KEY = 'jadual_program_kerjasama_white_globe_v1';
+    const form = document.getElementById('programForm');
+    const formMode = document.getElementById('formMode');
+    const jabatan = document.getElementById('jabatan');
+    const kategori = document.getElementById('kategori');
+    const kpm = document.getElementById('kpm');
+    const namaProgram = document.getElementById('namaProgram');
+    const tarikh = document.getElementById('tarikh');
+    const peserta = document.getElementById('peserta');
+    const implikasi = document.getElementById('implikasi');
+    const kewanganDetail = document.getElementById('kewanganDetail');
+    const peruntukan = document.getElementById('peruntukan');
+    const kos = document.getElementById('kos');
+    const bidang = document.getElementById('bidang');
+    const tbody = document.querySelector('#jadual tbody');
+    const cari = document.getElementById('cari');
+    const exportBtn = document.getElementById('exportCsv');
+    const importInput = document.getElementById('importCsv');
+    const clearAllBtn = document.getElementById('clearAll');
+    const resetBtn = document.getElementById('resetBtn');
+    const refreshChartsBtn = document.getElementById('refreshCharts');
+
+    let editIndex = null, barChart, pieChart;
+
+    // ====== Utiliti Storage ======
+    const loadData = () => { try{return JSON.parse(localStorage.getItem(STORAGE_KEY))||[]}catch(_){return[]} };
+    const saveData = (d) => localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+
+    // ====== Render Jadual ======
+    const escapeHtml = (s) => (s||'').toString().replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[m]));
+    const badgeKategori = (k) => `<span class="badge ${k==='Antarabangsa'?'int':(k==='Luar Negara'?'out':'in')}">${escapeHtml(k)}</span>`;
+
+    function render(data){
+      tbody.innerHTML = '';
+      data.forEach((r,i)=>{
+        const tr=document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(r.jabatan)}</td>
+          <td>${badgeKategori(r.kategori)}</td>
+          <td>${escapeHtml(r.kpm)}</td>
+          <td>${escapeHtml(r.namaProgram)}</td>
+          <td class="nowrap">${escapeHtml(r.tarikh)}</td>
+          <td>${escapeHtml(r.peserta)}</td>
+          <td>${escapeHtml(r.implikasi)}</td>
+          <td>${escapeHtml(r.bidang)}</td>
+          <td class="nowrap">
+            <button class="btn btn-ghost" data-edit="${i}">Edit</button>
+            <button class="btn btn-danger" data-del="${i}">Padam</button>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function clearForm(){ form.reset(); peruntukan.value=''; kos.value=''; kewanganDetail.style.display='none'; editIndex=null; formMode.textContent='Mod: Tambah'; }
+
+    // ====== Borang ======
+    implikasi.addEventListener('change', ()=>{ kewanganDetail.style.display = implikasi.value==='Ya' ? 'block' : 'none'; });
+
+    form.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const rekod = {
+        jabatan: jabatan.value.trim(), kategori: kategori.value, kpm: kpm.value,
+        namaProgram: namaProgram.value.trim(), tarikh: tarikh.value.trim(), peserta: peserta.value.trim(),
+        implikasi: implikasi.value === 'Ya' && (kos.value || peruntukan.value)
+          ? `Ya${peruntukan.value? ' – ' + peruntukan.value : ''}${kos.value? ' – RM' + Number(kos.value).toFixed(2) : ''}`
+          : (implikasi.value || 'Tiada'),
+        bidang: bidang.value.trim()
+      };
+      if(!rekod.jabatan || !rekod.kategori || !rekod.kpm || !rekod.namaProgram || !rekod.tarikh || !rekod.peserta){
+        alert('Sila lengkapi semua ruangan wajib.'); return;
+      }
+      const data = loadData();
+      if(editIndex===null){ data.push(rekod); } else { data[editIndex]=rekod; }
+      saveData(data); render(data); updateCharts(); clearForm();
+    });
+
+    tbody.addEventListener('click', (e)=>{
+      const t=e.target;
+      if(t.dataset.edit){
+        const idx=Number(t.dataset.edit); const r=loadData()[idx];
+        jabatan.value=r.jabatan; kategori.value=r.kategori; kpm.value=r.kpm; namaProgram.value=r.namaProgram;
+        tarikh.value=r.tarikh; peserta.value=r.peserta; bidang.value=r.bidang;
+        if((r.implikasi||'').startsWith('Ya')){ implikasi.value='Ya'; kewanganDetail.style.display='block';
+          const m=r.implikasi.match(/Ya\s*(?:[–-]\s*([^–-]+))?(?:\s*[–-]\s*RM(\d+(?:\.\d+)?))?/i);
+          peruntukan.value = m && m[1] ? m[1].trim() : ''; kos.value = m && m[2] ? m[2] : ''; }
+        else { implikasi.value = (r.implikasi==='Tiada'||r.implikasi==='Tidak') ? r.implikasi : 'Tiada'; kewanganDetail.style.display='none'; peruntukan.value=''; kos.value=''; }
+        editIndex=idx; formMode.textContent='Mod: Edit (#'+(idx+1)+')';
+      }
+      if(t.dataset.del){
+        const idx=Number(t.dataset.del);
+        if(confirm('Padam rekod ini?')){ const data=loadData(); data.splice(idx,1); saveData(data); render(data); updateCharts(); if(editIndex===idx){ clearForm(); } }
+      }
+    });
+
+    cari.addEventListener('input', ()=>{
+      const q=cari.value.toLowerCase();
+      const data=loadData().filter(r=>[r.jabatan,r.kategori,r.kpm,r.namaProgram,r.tarikh,r.peserta,r.implikasi,r.bidang].join(' ').toLowerCase().includes(q));
+      render(data);
+    });
+
+    // ====== CSV Import/Export ======
+    exportBtn.addEventListener('click', ()=>{
+      const rows=[['Nama Jabatan','Kategori','KPM/Luar KPM','Nama Program','Tarikh','Peserta','Implikasi Kewangan','Bidang Kerjasama']];
+      loadData().forEach(r=>rows.push([r.jabatan,r.kategori,r.kpm,r.namaProgram,r.tarikh,r.peserta,r.implikasi,r.bidang]));
+      const csv=rows.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+      const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}); const url=URL.createObjectURL(blob);
+      const a=document.createElement('a'); a.href=url; a.download='jadual_program_kerjasama.csv'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    importInput.addEventListener('change', async (e)=>{
+      const f=e.target.files[0]; if(!f) return; const text=await f.text(); const lines=text.split(/\r?\n/).filter(Boolean); lines.shift();
+      const data=loadData(); lines.forEach(line=>{ const c=parseCsvLine(line); if(c.length){ data.push({ jabatan:c[0]||'', kategori:c[1]||'', kpm:c[2]||'', namaProgram:c[3]||'', tarikh:c[4]||'', peserta:c[5]||'', implikasi:c[6]||'', bidang:c[7]||'' }); }});
+      saveData(data); render(data); updateCharts(); e.target.value='';
+    });
+    function parseCsvLine(line){ const out=[], re=/\s*(?:\"([^\"]*(?:\"\"[^\"]*)*)\"|([^,]*))\s*(?:,|$)/g; let m; while(m=re.exec(line)){ out.push((m[1]||m[2]||'').replace(/\"\"/g,'"')); } return out; }
+
+    clearAllBtn.addEventListener('click', ()=>{ if(confirm('Kosongkan semua rekod?')){ localStorage.removeItem(STORAGE_KEY); render([]); updateCharts(); clearForm(); } });
+    resetBtn.addEventListener('click', clearForm);
+
+    // ====== Graf (Chart.js) ======
+    function buildBarData(records){
+      const counts={};
+      records.filter(r=> (r.kpm||'').toLowerCase()==='luar kpm').forEach(r=>{ counts[r.jabatan]=(counts[r.jabatan]||0)+1; });
+      const labels=Object.keys(counts); const data=Object.values(counts); return {labels,data};
+    }
+    function buildPieData(records){
+      const counts={}; records.forEach(r=>{ counts[r.kategori]=(counts[r.kategori]||0)+1; });
+      const labels=Object.keys(counts); const data=Object.values(counts); return {labels,data};
+    }
+    function updateCharts(){
+      const data=loadData();
+      // Bar
+      const bar=buildBarData(data); const ctxB=document.getElementById('barJabatan').getContext('2d'); if(barChart) barChart.destroy();
+      barChart=new Chart(ctxB,{ type:'bar', data:{ labels:bar.labels, datasets:[{ label:'Luar KPM', data:bar.data }] }, options:{ responsive:true, plugins:{ legend:{ display:false } }, scales:{ x:{ ticks:{ color:'#0f172a' } }, y:{ beginAtZero:true, ticks:{ color:'#0f172a', precision:0 } } } }});
+      // Pie
+      const pie=buildPieData(data); const ctxP=document.getElementById('pieKategori').getContext('2d'); if(pieChart) pieChart.destroy();
+      pieChart=new Chart(ctxP,{ type:'pie', data:{ labels:pie.labels, datasets:[{ data:pie.data }] }, options:{ responsive:true, plugins:{ legend:{ position:'bottom', labels:{ color:'#0f172a' } } } }});
+    }
+    refreshChartsBtn.addEventListener('click', updateCharts);
+
+    // ====== Permulaan ======
+    (function init(){
+      if(loadData().length===0){
+        saveData([
+          {jabatan:'Jabatan STEM', kategori:'Dalam Negara', kpm:'KPM', namaProgram:'Bengkel eBook', tarikh:'29 Apr 2025', peserta:'Pensyarah & staf', implikasi:'Tiada', bidang:'Pendidikan Digital STEM'},
+          {jabatan:'Jabatan Pengajian Tamil', kategori:'Dalam Negara', kpm:'Luar KPM', namaProgram:'Pertandingan Debat', tarikh:'22 Mac 2025', peserta:'6 siswa & 1 pensyarah', implikasi:'Tiada', bidang:'Tiada'},
+          {jabatan:'Jabatan Pengajian Cina', kategori:'Dalam Negara', kpm:'Luar KPM', namaProgram:'Penanda Aras ke UPSI', tarikh:'22 Jun 2025', peserta:'Warga IPGKTB', implikasi:'Tiada', bidang:'UPSI'}
+        ]);
+      }
+      render(loadData()); updateCharts();
+    })();
+  </script>
+</body>
+</html>
